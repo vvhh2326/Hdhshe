@@ -6,6 +6,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.SwordItem;
 import net.minecraft.item.ToolMaterial;
+import net.minecraft.util.math.random.Random;
 
 public class BlazeSlayerSword extends SwordItem {
     public BlazeSlayerSword(ToolMaterial toolMaterial, Settings settings) {
@@ -22,8 +23,14 @@ public class BlazeSlayerSword extends SwordItem {
                     target.damage(target.getDamageSources().mobAttack(attacker), Float.MAX_VALUE);
                 }
             } else {
-                // أي موب آخر: 0 ضرر (نرجّع صحته لو نقصت من ضربة السيف)
-                target.setHealth(target.getMaxHealth());
+                Random random = target.getWorld().getRandom();
+                boolean dealOneDamage = random.nextBoolean(); // أحياناً يدمج 1 وأحياناً 0
+                float desiredHealth = dealOneDamage
+                        ? Math.max(1.0f, target.getMaxHealth() - 1.0f)
+                        : target.getMaxHealth();
+                if (target.getHealth() > desiredHealth) {
+                    target.setHealth(desiredHealth);
+                }
             }
         }
         return true;
