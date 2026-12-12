@@ -44,7 +44,7 @@ public class BlazeBossMod implements ModInitializer {
     public static final Item BLAZE_SLAYER_SWORD = Registry.register(
             Registries.ITEM,
             Identifier.of(MOD_ID, "blaze_slayer_sword"),
-            new BlazeSlayerSword(ToolMaterials.NETHERITE, new Item.Settings()
+            new BlazeSlayerSword(new Item.Settings()
                     .attributeModifiers(SwordItem.createAttributeModifiers(ToolMaterials.NETHERITE, 3, -2.4f)))
     );
 
