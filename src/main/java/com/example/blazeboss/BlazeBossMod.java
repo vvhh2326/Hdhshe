@@ -5,7 +5,6 @@ import com.example.blazeboss.item.BlazeSlayerSword;
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.fabric.api.event.lifecycle.v2.ServerTickEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
@@ -27,9 +26,9 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
-import java.util.Iterator;
-import java.util.LinkedList;
-import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 public class BlazeBossMod implements ModInitializer {
     public static final String MOD_ID = "blazeboss";
@@ -49,7 +48,7 @@ public class BlazeBossMod implements ModInitializer {
                     .attributeModifiers(SwordItem.createAttributeModifiers(ToolMaterials.NETHERITE, 3, -2.4f)))
     );
 
-    private static final List<PendingBossSpawn> PENDING_SPAWNS = new LinkedList<>();
+    private static final ScheduledExecutorService SCHEDULER = Executors.newSingleThreadScheduledExecutor();
 
     @Override
     public void onInitialize() {
@@ -59,27 +58,6 @@ public class BlazeBossMod implements ModInitializer {
             dispatcher.register(CommandManager.literal("summonboss")
                     .executes(BlazeBossMod::startBossCountdown));
         });
-
-        ServerTickEvents.END_SERVER_TICK.register(server -> {
-            Iterator<PendingBossSpawn> iterator = PENDING_SPAWNS.iterator();
-            while (iterator.hasNext()) {
-                PendingBossSpawn task = iterator.next();
-                task.ticksRemaining--;
-
-                if (task.ticksRemaining > 0 && task.ticksRemaining % 20 == 0) {
-                    int secondsLeft = task.ticksRemaining / 20;
-                    sendCountdownWarning(task.world, task.pos, secondsLeft);
-                }
-
-                if (task.ticksRemaining <= 0) {
-                    BlazeBossEntity boss = BLAZE_BOSS.spawn(task.world, task.pos, SpawnReason.COMMAND);
-                    if (boss != null) {
-                        sendSpawnAlert(task.world, task.pos);
-                    }
-                    iterator.remove();
-                }
-            }
-        });
     }
 
     private static int startBossCountdown(CommandContext<ServerCommandSource> context) {
@@ -87,11 +65,25 @@ public class BlazeBossMod implements ModInitializer {
         ServerWorld world = source.getWorld();
         BlockPos spawnPos = BlockPos.ofFloored(source.getPosition());
 
-        PENDING_SPAWNS.add(new PendingBossSpawn(world, spawnPos, 20 * 20));
         sendCountdownWarning(world, spawnPos, 20);
-
         source.sendFeedback(() -> Text.literal("بدأ العد التنازلي لظهور زعيم البليز (20 ثانية)!")
                 .formatted(Formatting.GOLD), false);
+
+        for (int sec = 19; sec >= 1; sec--) {
+            final int secondsLeft = sec;
+            int delay = 20 - sec;
+            SCHEDULER.schedule(() -> world.getServer().execute(() ->
+                    sendCountdownWarning(world, spawnPos, secondsLeft)
+            ), delay, TimeUnit.SECONDS);
+        }
+
+        SCHEDULER.schedule(() -> world.getServer().execute(() -> {
+            BlazeBossEntity boss = BLAZE_BOSS.spawn(world, spawnPos, SpawnReason.COMMAND);
+            if (boss != null) {
+                sendSpawnAlert(world, spawnPos);
+            }
+        }), 20, TimeUnit.SECONDS);
+
         return 1;
     }
 
@@ -118,16 +110,4 @@ public class BlazeBossMod implements ModInitializer {
             }
         }
     }
-
-    private static class PendingBossSpawn {
-        final ServerWorld world;
-        final BlockPos pos;
-        int ticksRemaining;
-
-        PendingBossSpawn(ServerWorld world, BlockPos pos, int ticksRemaining) {
-            this.world = world;
-            this.pos = pos;
-            this.ticksRemaining = ticksRemaining;
-        }
-    }
-                                         }
+}
