@@ -18,18 +18,17 @@ public class BlazeSlayerSword extends SwordItem {
         if (!target.getWorld().isClient) {
             if (target instanceof BlazeBossEntity) {
                 if (attacker instanceof PlayerEntity player) {
-                    target.damage(target.getDamageSources().playerAttack(player), Float.MAX_VALUE);
+                    target.damage(target.getDamageSources().playerAttack(player), 10000.0f);
                 } else {
-                    target.damage(target.getDamageSources().mobAttack(attacker), Float.MAX_VALUE);
+                    target.damage(target.getDamageSources().mobAttack(attacker), 10000.0f);
                 }
-            } else {
+                if (target.isAlive()) {
+                    target.kill();
+                }
+            } else if (attacker instanceof PlayerEntity player) {
                 Random random = target.getWorld().getRandom();
-                boolean dealOneDamage = random.nextBoolean(); // أحياناً يدمج 1 وأحياناً 0
-                float desiredHealth = dealOneDamage
-                        ? Math.max(1.0f, target.getMaxHealth() - 1.0f)
-                        : target.getMaxHealth();
-                if (target.getHealth() > desiredHealth) {
-                    target.setHealth(desiredHealth);
+                if (random.nextBoolean()) {
+                    target.damage(target.getDamageSources().playerAttack(player), 1.0f);
                 }
             }
         }
