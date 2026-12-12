@@ -3,13 +3,12 @@ package com.example.blazeboss.item;
 import com.example.blazeboss.entity.BlazeBossEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.SwordItem;
-import net.minecraft.item.ToolMaterial;
 
-public class BlazeSlayerSword extends SwordItem {
-    public BlazeSlayerSword(ToolMaterial toolMaterial, Settings settings) {
-        super(toolMaterial, settings);
+public class BlazeSlayerSword extends Item {
+    public BlazeSlayerSword(Settings settings) {
+        super(settings);
     }
 
     @Override
