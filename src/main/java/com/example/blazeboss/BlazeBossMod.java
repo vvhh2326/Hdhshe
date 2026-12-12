@@ -13,6 +13,7 @@ import net.minecraft.entity.SpawnReason;
 import net.minecraft.item.Item;
 import net.minecraft.item.SwordItem;
 import net.minecraft.item.ToolMaterials;
+import net.minecraft.network.packet.s2c.play.SubtitleS2CPacket;
 import net.minecraft.network.packet.s2c.play.TitleFadeS2CPacket;
 import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
 import net.minecraft.registry.Registries;
@@ -86,7 +87,7 @@ public class BlazeBossMod implements ModInitializer {
         ServerWorld world = source.getWorld();
         BlockPos spawnPos = BlockPos.ofFloored(source.getPosition());
 
-        PENDING_SPAWNS.add(new PendingBossSpawn(world, spawnPos, 20 * 20)); // 20 ثانية (20 tick لكل ثانية)
+        PENDING_SPAWNS.add(new PendingBossSpawn(world, spawnPos, 20 * 20));
         sendCountdownWarning(world, spawnPos, 20);
 
         source.sendFeedback(() -> Text.literal("بدأ العد التنازلي لظهور زعيم البليز (20 ثانية)!")
@@ -103,7 +104,7 @@ public class BlazeBossMod implements ModInitializer {
             if (player.squaredDistanceTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64 * 64) {
                 player.networkHandler.sendPacket(new TitleFadeS2CPacket(5, 25, 5));
                 player.networkHandler.sendPacket(new TitleS2CPacket(title));
-                player.networkHandler.sendPacket(new net.minecraft.network.packet.s2c.play.SubtitleS2CPacket(subtitle));
+                player.networkHandler.sendPacket(new SubtitleS2CPacket(subtitle));
             }
         }
     }
@@ -129,4 +130,4 @@ public class BlazeBossMod implements ModInitializer {
             this.ticksRemaining = ticksRemaining;
         }
     }
-    }
+                                         }
